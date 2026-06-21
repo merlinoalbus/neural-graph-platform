@@ -1,0 +1,32 @@
+﻿name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: mcp-server/package-lock.json
+
+      - name: Install MCP dependencies
+        run: npm ci --prefix mcp-server
+
+      - name: Typecheck
+        run: npm run typecheck --prefix mcp-server
+
+      - name: Lint
+        run: npm run lint --prefix mcp-server
+
+      - name: Tests
+        run: npm test --prefix mcp-server
