@@ -1,6 +1,7 @@
-﻿import crypto from 'node:crypto';
+import crypto from 'node:crypto';
 import neo4j, { Driver, Node, Record as Neo4jRecord, Relationship } from 'neo4j-driver';
 import { config } from '../config.js';
+import { saveDocumentSource, type SavedDocumentSource } from '../services/backendClient.js';
 import { assertCanonicalKind, isCanonicalKind, KG_KINDS_LIST } from './ontology.js';
 
 export interface GraphNode {
@@ -107,6 +108,7 @@ export interface IngestDocumentResult {
   chunks: GraphNode[];
   created: boolean;
   chunkCount: number;
+  nas?: SavedDocumentSource;
 }
 
 let driver: Driver | null = null;
@@ -733,6 +735,11 @@ export async function ingestDocument(input: IngestDocumentInput): Promise<Ingest
   if (!sourceId) throw new Error('invalid_document: sourceId is required');
   const title = input.title?.trim() || sourceId;
   const chunks = normalizeDocumentChunks(input);
+  const nas = await saveDocumentSource({
+    sourceId,
+    content: input.content,
+    metadata: { ...(input.metadata ?? {}), title, sourceType: input.sourceType ?? 'generic' },
+  }).catch((err): SavedDocumentSource => ({ saved: false, error: String(err) }));
   const metadata = {
     ...(input.metadata ?? {}),
     sourceId,
@@ -740,6 +747,7 @@ export async function ingestDocument(input: IngestDocumentInput): Promise<Ingest
     title,
     chunkCount: chunks.length,
     ingestedAt: nowIso(),
+    nas,
   };
   const documentWrite = await upsertNode({
     type: 'document',
@@ -772,7 +780,10 @@ export async function ingestDocument(input: IngestDocumentInput): Promise<Ingest
   for (let index = 0; index < chunkNodes.length - 1; index++) {
     await link({ fromId: chunkNodes[index].id, toId: chunkNodes[index + 1].id, kind: 'precedes', provenance: { source: 'kg_ingest_document', sourceId } });
   }
-  return { document: documentWrite.node, chunks: chunkNodes, created: documentWrite.created, chunkCount: chunkNodes.length };
+  if (nas.saved && nas.path) {
+    await attachAsset(documentWrite.node.id, { path: nas.path, mime: 'text/plain', label: 'source' });
+  }
+  return { document: documentWrite.node, chunks: chunkNodes, created: documentWrite.created, chunkCount: chunkNodes.length, nas };
 }
 
 export async function getDocumentChunks(opts: { sourceId?: string; documentId?: string }): Promise<{ document: GraphNode | null; chunks: GraphNode[] }> {

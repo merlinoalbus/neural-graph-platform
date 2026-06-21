@@ -1,4 +1,4 @@
-﻿import { constants } from 'node:fs';
+import { constants } from 'node:fs';
 import fs from 'node:fs/promises';
 
 function normalizeAppEnv(raw: string | undefined): 'production' | 'staging' | 'development' {
@@ -16,6 +16,8 @@ function intFromEnv(name: string, fallback: number): number {
 export const config = {
   projectId: process.env.PROJECT_ID || process.env.MCP_PROJECT_ID || 'neural-graph-base',
   port: intFromEnv('MCP_PORT', 3002),
+  backendUrl: (process.env.BACKEND_URL || 'http://localhost:3001').replace(/\/+$/, ''),
+  mcpSharedSecret: process.env.MCP_SHARED_SECRET || '',
   dataPath: process.env.PROJECT_BASE_PATH || '/data',
   mcpInstructionsPath: process.env.MCP_INSTRUCTIONS_PATH || './instructions.md',
   mcpSseKeepaliveMs: intFromEnv('MCP_SSE_KEEPALIVE_MS', 25_000),

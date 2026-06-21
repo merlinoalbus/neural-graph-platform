@@ -1,4 +1,4 @@
-﻿import { z } from 'zod';
+import { z } from 'zod';
 
 export function toolStructured<T extends Record<string, unknown>>(payload: T) {
   return {

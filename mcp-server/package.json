@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "neural-graph-platform-mcp",
   "version": "0.1.0",
   "description": "Generic MCP server for Neo4j-backed neural knowledge graphs.",

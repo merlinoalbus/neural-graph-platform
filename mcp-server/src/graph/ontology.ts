@@ -1,4 +1,4 @@
-﻿export const KG_RELATION_VOCAB = {
+export const KG_RELATION_VOCAB = {
   structural: ['known_as', 'renders_as', 'mentions', 'part_of', 'precedes', 'derived_from', 'about', 'belongs_to', 'has_status'],
   peopleAndOrgs: ['member_of', 'owner_of', 'ally_of', 'enemy_of', 'family_of', 'teacher_of', 'colleague_of', 'leads', 'serves'],
   narrativeAndCausal: ['causes', 'supports', 'contradicts', 'depends_on', 'blocks', 'resolves', 'foreshadows'],

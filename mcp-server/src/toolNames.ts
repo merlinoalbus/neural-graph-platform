@@ -1,4 +1,4 @@
-﻿export const MCP_TOOL_NAMES = {
+export const MCP_TOOL_NAMES = {
   ping: 'ping',
   get_server_status: 'get_server_status',
   list_mcp_capabilities: 'list_mcp_capabilities',

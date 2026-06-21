@@ -1,4 +1,4 @@
-﻿# Specializing The Base Repository
+# Specializing The Base Repository
 
 This repository is meant to be cloned, not edited in place for every domain. A specialization should keep the deploy/runtime shape and add project logic incrementally.
 
@@ -9,9 +9,11 @@ This repository is meant to be cloned, not edited in place for every domain. A s
 3. Set a dedicated Neo4j volume for the project.
 4. Edit `mcp-server/instructions.md` with the AI-facing workflow.
 5. Extend `mcp-server/src/graph/ontology.ts` only when a relation kind is truly reusable for the project.
-6. Add domain tools under `mcp-server/src/tools/` and register them from `src/index.ts`.
-7. Keep generic `kg_*` tools available unless there is a clear safety reason to hide one.
-8. Run CI and the MCP smoke test before deploying through Portainer.
+6. Keep frontend calls routed through `server`, never directly to `mcp-server`.
+7. Add NAS/data APIs under `server/src/routes/` and `server/src/storage/`.
+8. Add AI-facing tools under `mcp-server/src/tools/` and register them from `mcp-server/src/index.ts`.
+9. Keep generic `kg_*` tools available unless there is a clear safety reason to hide one.
+10. Run CI and the MCP smoke test before deploying through Portainer.
 
 ## Suggested Specializations
 
@@ -30,7 +32,9 @@ Add connectors/importers for Confluence pages, Jira tickets, components, inciden
 ## What Should Stay Generic
 
 - MCP transport and diagnostics.
-- Neo4j connection and schema bootstrap.
+- Neo4j connection and schema bootstrap in `mcp-server`.
+- Backend read-only graph APIs for the frontend.
+- Backend NAS persistence APIs.
 - `kg_*` node/edge/retrieval primitives.
 - Document chunk ingestion.
 - Docker/Portainer/GHCR rollout pattern.

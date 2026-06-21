@@ -1,93 +1,74 @@
-﻿# Neural Graph Platform - Base Template
+# Neural Graph Platform - Base Template
 
-Base repository for MCP-accessible Neo4j knowledge graphs. It is designed to be cloned and specialized for projects such as novels, trilogies, Jira/Confluence knowledge bases, or other graph-backed memories.
+Base repository for Neo4j-backed neural graph projects with the same deployment shape used by `manhua-app`: GitHub Actions, GHCR images, Portainer stack, NAS-mounted data, MCP tools, and a separated frontend.
 
-The base contains only the generic runtime:
+## Architecture
 
-- MCP HTTP/SSE server.
-- Neo4j-backed graph store.
-- Generic `kg_*` tools for nodes, edges, assets, recall, audit, repair, and document ingestion.
-- Docker Compose stack for Portainer on NAS.
-- GitHub Actions build and publish to GHCR.
+The stack is intentionally split by responsibility:
 
-Project-specific extraction rules, domain ontology, and additional tools belong in downstream clones.
+- `frontend/`: React UI for the neural graph. The browser calls only the frontend origin.
+- `server/`: internal backend for NAS persistence and read-only graph APIs used by the frontend.
+- `mcp-server/`: MCP HTTP/SSE server used by the AI. It exposes `kg_*` tools and writes to Neo4j.
+- `neo4j`: graph database, reachable only inside the Docker network.
 
-## Layout
+The frontend does not call the MCP server. Nginx in the frontend container proxies `/api/v2/kg/*` to `neural_be`.
 
-```text
-mcp-server/              TypeScript MCP server
-mcp-server/src/graph/    Neo4j store and relation ontology
-mcp-server/src/tools/    MCP tool registrations
-Dockerfile.mcp           MCP production image
-docker-compose.yml       Portainer stack template
-docs/SPECIALIZE.md       How to create project-specific clones
-```
-
-## Local Development
-
-```bash
-cd mcp-server
-npm ci
-npm run typecheck
-npm test
-npm run dev
-```
-
-The MCP endpoint is available at:
-
-```text
-http://localhost:3002/mcp
-```
-
-For a full local stack:
-
-```bash
-cp .env.example .env
-# edit NEO4J_PASSWORD and NAS_PROJECT_PATH
-docker compose up -d
-```
-
-## Deployment Model
-
-Pushes to `main` build and publish:
-
-```text
-ghcr.io/merlinoalbus/neural-graph-platform-mcp:latest
-ghcr.io/merlinoalbus/neural-graph-platform-mcp:<commit-sha>
-```
+## Services
 
 Portainer runs:
 
+- `neural_fe`
+- `neural_be`
 - `neural_mcp`
 - `neural_neo4j`
 - `watchtower`
 
-Neo4j Bolt is not exposed to the public host. The MCP container reaches Neo4j on the internal Docker network at `bolt://neural_neo4j:7687`.
+MCP can still be exposed separately for AI connectors through `MCP_HOST_PORT`, but it is not part of the browser path.
+
+## Images
+
+Pushes to `main` publish:
+
+```text
+ghcr.io/merlinoalbus/neural-graph-platform-backend:latest
+ghcr.io/merlinoalbus/neural-graph-platform-frontend:latest
+ghcr.io/merlinoalbus/neural-graph-platform-mcp:latest
+```
+
+Each image is also tagged with the commit SHA.
+
+## Local Checks
+
+```bash
+npm ci --prefix server
+npm run build --prefix server
+
+npm ci --prefix mcp-server
+npm run build --prefix mcp-server
+npm run lint --prefix mcp-server
+npm test --prefix mcp-server
+
+npm ci --prefix frontend
+npm run build --prefix frontend
+```
+
+## Docker Stack
+
+```bash
+cp .env.example .env
+# edit NEO4J_PASSWORD, MCP_SHARED_SECRET, NAS_PROJECT_PATH, and host ports
+docker compose up -d --build
+```
+
+The frontend is served from `FE_HOST_PORT`. The frontend proxies graph UI calls to `server`, and `server` reads Neo4j in read-only mode.
 
 ## Core MCP Tools
 
-Diagnostics:
+- Nodes: `kg_add_node`, `kg_upsert_node`, `kg_upsert_nodes`, `kg_update_node`, `kg_delete_node`
+- Edges: `kg_link`, `kg_link_bulk`, `kg_unlink`
+- Assets: `kg_attach_asset`
+- Retrieval: `kg_get_node`, `kg_search`, `kg_neighbors`, `kg_recall`, `kg_stats`
+- Maintenance: `kg_audit_global`, `kg_repair`
+- Documents: `kg_ingest_document`, `kg_get_document_chunks`, `kg_list_documents`
 
-- `ping`
-- `get_server_status`
-- `list_mcp_capabilities`
-
-Knowledge graph:
-
-- `kg_add_node`, `kg_upsert_node`, `kg_upsert_nodes`, `kg_update_node`, `kg_delete_node`
-- `kg_link`, `kg_link_bulk`, `kg_unlink`
-- `kg_attach_asset`
-- `kg_get_node`, `kg_search`, `kg_neighbors`, `kg_recall`, `kg_stats`
-- `kg_audit_global`, `kg_repair`
-- `kg_ingest_document`, `kg_get_document_chunks`, `kg_list_documents`
-
-## Smoke Test
-
-With the stack running:
-
-```bash
-cd mcp-server
-MCP_URL=http://localhost:3002 npm run smoke
-```
-
-The smoke test initializes MCP, lists tools, calls diagnostics, writes two test nodes, links them, ingests a small document, recalls it, and reads stats.
+`kg_ingest_document` writes graph nodes/chunks in Neo4j and asks `server` to save the source text under the NAS-mounted `/data/documents/...` path.

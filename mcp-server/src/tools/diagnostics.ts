@@ -1,4 +1,4 @@
-﻿import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { checkDataPath, config } from '../config.js';
 import * as kg from '../graph/neo4jStore.js';
@@ -66,7 +66,7 @@ export function registerDiagnosticTools(server: McpServer): void {
         checkDataPath(),
       ]);
       return toolStructured({
-        ok: neo4jConnected && storage.readable && storage.writable,
+        ok: neo4jConnected && storage.readable,
         neo4j: { connected: neo4jConnected },
         storage,
         version: config.appVersion,

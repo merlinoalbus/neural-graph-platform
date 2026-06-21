@@ -1,4 +1,4 @@
-﻿# Neural Graph Platform MCP Instructions
+# Neural Graph Platform MCP Instructions
 
 You are connected to a generic Neo4j-backed neural knowledge graph. The MCP tools are the persistent memory; you are responsible for interpreting source material and deciding which nodes and relations should exist.
 
